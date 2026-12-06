@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Świąteczne losowanie 🎁</title>
+<style>
+  :root{
+    --night1:#0b1430; --night2:#16264f; --gold:#f2c14e; --red:#c8323c;
+    --snow:#f4f7ff; --muted:#a9b6d8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family: Georgia, "Times New Roman", serif;
+    color:var(--snow);
+    background: radial-gradient(ellipse at top, var(--night2), var(--night1) 70%);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .hills{position:fixed;left:0;right:0;bottom:0;height:22vh;z-index:0;
+    background:
+      radial-gradient(ellipse 60% 100% at 20% 100%, #e9eefb 60%, transparent 61%),
+      radial-gradient(ellipse 70% 100% at 85% 100%, #dde4f7 60%, transparent 61%);
+  }
+  .card{
+    position:relative;z-index:1;width:min(92vw,420px);
+    padding:36px 28px 30px;text-align:center;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(242,193,78,.35);
+    border-radius:22px;
+    box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 0 40px rgba(242,193,78,.05);
+    backdrop-filter: blur(6px);
+  }
+  .star{font-size:34px;color:var(--gold);text-shadow:0 0 18px rgba(242,193,78,.8);animation:twinkle 2.4s ease-in-out infinite}
+  @keyframes twinkle{50%{opacity:.6;transform:scale(.92)}}
+  h1{font-size:28px;margin:8px 0 6px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:15px;line-height:1.5;margin-bottom:24px}
+  .digits{display:flex;gap:8px;justify-content:center;margin-bottom:22px}
+  .digits input{
+    width:46px;height:58px;font-size:26px;text-align:center;
+    font-family:inherit;color:var(--snow);
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);
+    border-radius:12px;outline:none;transition:border-color .2s, box-shadow .2s;
+  }
+  .digits input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.25)}
+  button{
+    font-family:inherit;font-size:17px;cursor:pointer;
+    padding:13px 30px;border:none;border-radius:999px;
+    color:#fff;background:linear-gradient(180deg,#d9444e,var(--red));
+    box-shadow:0 6px 18px rgba(200,50,60,.45);transition:transform .15s, opacity .2s;
+  }
+  button:hover{transform:translateY(-1px)}
+  button:disabled{opacity:.5;cursor:wait}
+  .err{min-height:22px;margin-top:14px;color:#ff9aa0;font-size:14px}
+  .shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+  #result{display:none}
+  .gift{font-size:64px;display:inline-block;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(0) rotate(-20deg)}to{transform:scale(1) rotate(0)}}
+  .hello{color:var(--muted);font-size:16px;margin:10px 0 4px}
+  .label{font-size:15px;color:var(--muted);margin-top:6px}
+  .who{
+    font-size:40px;color:var(--gold);margin:6px 0 18px;
+    text-shadow:0 0 22px rgba(242,193,78,.55);
+    opacity:0;animation:fade 1s .5s forwards;
+  }
+  @keyframes fade{to{opacity:1}}
+  .budget{
+    display:inline-block;padding:8px 16px;border-radius:999px;
+    border:1px dashed rgba(242,193,78,.6);color:var(--snow);font-size:14px;margin-bottom:16px
+  }
+  .secret{font-size:13px;color:var(--muted);line-height:1.5}
+  .back{margin-top:18px;background:none;box-shadow:none;color:var(--muted);font-size:14px;text-decoration:underline;padding:6px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="hills"></div>
+
+<main class="card">
+  <section id="form">
+    <div class="star">★</div>
+    <h1>Świąteczne losowanie</h1>
+    <p class="sub">Wpisz swój 6-cyfrowy kod,<br>aby zobaczyć, komu w tym roku robisz prezent.</p>
+    <form id="codeForm" autocomplete="off">
+      <div class="digits" id="digits">
+        <input inputmode="numeric" aria-label="Cyfra 1">
+        <input inputmode="numeric" aria-label="Cyfra 2">
+        <input inputmode="numeric" aria-label="Cyfra 3">
+        <input inputmode="numeric" aria-label="Cyfra 4">
+        <input inputmode="numeric" aria-label="Cyfra 5">
+        <input inputmode="numeric" aria-label="Cyfra 6">
+      </div>
+      <button type="submit" id="go">Odkryj 🎄</button>
+      <div class="err" id="err"></div>
+    </form>
+  </section>
+
+  <section id="result">
+    <div class="gift">🎁</div>
+    <p class="hello" id="hello"></p>
+    <p class="label">W tym roku robisz prezent dla:</p>
+    <div class="who" id="who"></div>
+    <div class="budget">Budżet: do 100 zł</div>
+    <p class="secret">🤫 Ćśś… to tajemnica do Wigilii!</p>
+    <button class="back" id="back">← wróć</button>
+  </section>
+</main>
+
+<script>
+// Zaszyfrowane wyniki losowania. Każda para jest zaszyfrowana kluczem
+// wyprowadzonym z kodu danej osoby (PBKDF2 + AES-GCM) — bez kodu nic nie widać.
+const DATA = /*DATA*/{"salt":"Pk5V4S6ZngLawvCEoi73cg==","iter":300000,"entries":[{"iv":"RB1/1InnTQshDejL","ct":"P8iu8qukLjXpXh6Cjt+CuaJkGrSsnZmSDREGSw/3XVgjiSNMR4My0mvp"},{"iv":"VobkXRV/hGwDVm26","ct":"OV0dxnAQVD6pNEHogPALD7LtLOSMIzpaXZDrFkqEg69sqls9P8mJo28xUA1Q+S69"},{"iv":"S4/Cqh5OIS/9XVt/","ct":"+Lpq8H8AnttyyQcPs7lsBl8cnAUIf0G+n6BB0AkyA4yqPxueuHR1KSFEaG8="},{"iv":"WRPu1LuHm3eVC7g9","ct":"0UVIPKvqC7p378ixtWRD6lzNzPCnMWEqYW+i9zTdaP9uV+bnhbEmdws="},{"iv":"Xx4/lZhjUHm/uksr","ct":"HiKVWF7BWB5yhiXNEBehKuvm6DoZxVcqG27J8fYhY/q4lJSQGUckrf+HZ1q+qA=="}]}/*END*/;
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function reveal(code){
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt:b64(DATA.salt), iterations:DATA.iter, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  for (const e of DATA.entries){
+    try{
+      const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64(e.iv)}, key, b64(e.ct));
+      return JSON.parse(new TextDecoder().decode(pt));
+    }catch(_){}
+  }
+  return null;
+}
+
+// --- pola na cyfry ---
+const inputs = [...document.querySelectorAll("#digits input")];
+inputs.forEach((inp,i)=>{
+  inp.addEventListener("input", ()=>{
+    const d = inp.value.replace(/\D/g,"");
+    if (d.length > 1){            // kilka cyfr naraz (szybkie pisanie / autouzupełnianie)
+      let k = i;
+      for (const ch of d){ if (k >= inputs.length) break; inputs[k++].value = ch; }
+      inputs[Math.min(k, inputs.length-1)].focus();
+      return;
+    }
+    inp.value = d;
+    if (inp.value && i < inputs.length-1) inputs[i+1].focus();
+  });
+  inp.addEventListener("keydown", e=>{
+    if (e.key==="Backspace" && !inp.value && i>0) inputs[i-1].focus();
+  });
+  inp.addEventListener("paste", e=>{
+    const t = (e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,6);
+    if (!t) return;
+    e.preventDefault();
+    t.split("").forEach((d,k)=>{ if(inputs[k]) inputs[k].value=d; });
+    inputs[Math.min(t.length,5)].focus();
+  });
+});
+inputs[0].focus();
+
+const err = document.getElementById("err");
+const btn = document.getElementById("go");
+document.getElementById("codeForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const code = inputs.map(i=>i.value).join("");
+  err.textContent = "";
+  if (!/^\d{6}$/.test(code)){ fail("Wpisz wszystkie 6 cyfr."); return; }
+  btn.disabled = true; btn.textContent = "Sprawdzam…";
+  let r = null;
+  try { r = await reveal(code); } catch(_) {}
+  btn.disabled = false; btn.textContent = "Odkryj 🎄";
+  if (!r){ fail("Hmm, nie znam takiego kodu. Spróbuj jeszcze raz."); return; }
+  document.getElementById("hello").textContent = "Cześć, " + r.from + "! 👋";
+  document.getElementById("who").textContent = r.to;
+  document.getElementById("form").style.display = "none";
+  document.getElementById("result").style.display = "block";
+});
+function fail(msg){
+  err.textContent = msg;
+  const d = document.getElementById("digits");
+  d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
+}
+document.getElementById("back").addEventListener("click", ()=>{
+  inputs.forEach(i=>i.value="");
+  document.getElementById("result").style.display = "none";
+  document.getElementById("form").style.display = "block";
+  inputs[0].focus();
+});
+
+// --- śnieg ---
+const cv = document.getElementById("snow"), cx = cv.getContext("2d");
+let flakes = [];
+function size(){ cv.width = innerWidth; cv.height = innerHeight; }
+size(); addEventListener("resize", size);
+for (let i=0;i<140;i++) flakes.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  r:Math.random()*2.6+.6, s:Math.random()*.8+.3, w:Math.random()*Math.PI*2});
+(function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  cx.fillStyle = "rgba(255,255,255,.85)";
+  for (const f of flakes){
+    f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.4;
+    if (f.y > cv.height+5){ f.y = -5; f.x = Math.random()*cv.width; }
+    cx.beginPath(); cx.arc(f.x,f.y,f.r,0,Math.PI*2); cx.fill();
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
